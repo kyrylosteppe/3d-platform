@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Пропозиції{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Усі доступні пропозиції</h2>
+
+<style>
+  .filter-bar {
+    background: #232323;
+    box-shadow: 0 2px 14px #1113;
+    border-radius: 1.2em;
+    gap: 1.4rem !important;
+    flex-wrap: nowrap !important; /* фіксує все в 1 рядок */
+    align-items: end !important;
+    padding: 1.5rem 1.5rem 1.2rem 1.5rem;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+  }
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+    min-width: 135px;
+    max-width: 150px;
+  }
+  .filter-group label {
+    color: #eee;
+    font-size: 1em;
+    margin-bottom: 0.18em;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  .filter-group select,
+  .filter-group input[type="number"] {
+    background: #19191a;
+    color: #fff;
+    border: 1.2px solid #353535;
+    border-radius: 0.7em;
+    font-size: 1em;
+    min-width: 95px;
+    max-width: 100%;
+    padding: 0.45em 0.8em;
+    transition: border 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 4px #1112;
+  }
+  .filter-group select:focus,
+  .filter-group input[type="number"]:focus {
+    border-color: #ff9800;
+    box-shadow: 0 0 0 0.11rem #ff98004d;
+  }
+  .btn-search {
+    background: #ff9800;
+    color: #fff;
+    border: none;
+    border-radius: 0.8em;
+    font-size: 1em;
+    font-weight: 700;
+    padding: 0.55em 1.4em;
+    box-shadow: 0 2px 8px #1119;
+    margin-left: 1rem;
+    transition: background 0.18s;
+    white-space: nowrap;
+    height: 43px;
+    margin-bottom: 3px;
+  }
+  .btn-search:hover, .btn-search:focus {
+    background: #ffb94d;
+    color: #222;
+  }
+  @media (max-width: 1100px) {
+    .filter-bar { gap: 1rem !important; }
+    .filter-group { min-width: 120px; }
+    .btn-search { margin-left: 0.5rem; }
+  }
+  @media (max-width: 900px) {
+    .filter-bar { flex-wrap: wrap !important; }
+    .btn-search { width: 100%; margin-left: 0; margin-top: 1rem; }
+  }
+  @media (max-width: 700px) {
+    .filter-bar {
+      flex-direction: column !important;
+      gap: 0.7rem !important;
+      padding: 1rem !important;
+    }
+    .btn-search { width: 100%; margin-left: 0; margin-top: 1rem; }
+  }
+  </style>
+  
+  <form method="GET">
+    <div class="filter-bar d-flex align-items-end">
+      <div class="filter-group">
+        <label>Матеріал</label>
+        <select name="material">
+          <option value="">Всі</option>
+          {% for m in materials %}
+          <option value="{{ m }}" {% if request.args.get('material') == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Макс. ціна (грн/г)</label>
+        <input type="number" step="0.1" name="max_price"
+               value="{{ request.args.get('max_price', '') }}">
+      </div>
+      <div class="filter-group">
+        <label>Мін. рейтинг</label>
+        <input type="number" step="0.1" name="min_rating"
+               value="{{ request.args.get('min_rating', '') }}" min="0" max="5">
+      </div>
+      <div class="filter-group">
+        <label>Сортувати</label>
+        <select name="sort">
+          <option value="">За замовчуванням</option>
+          <option value="price_asc" {% if request.args.get('sort') == 'price_asc' %}selected{% endif %}>Ціна ↑</option>
+          <option value="price_desc" {% if request.args.get('sort') == 'price_desc' %}selected{% endif %}>Ціна ↓</option>
+          <option value="rating_desc" {% if request.args.get('sort') == 'rating_desc' %}selected{% endif %}>Рейтинг (кращі)</option>
+          <option value="rating_asc" {% if request.args.get('sort') == 'rating_asc' %}selected{% endif %}>Рейтинг (гірші)</option>
+          <option value="value" {% if request.args.get('sort') == 'value' %}selected{% endif %}>Ціна-якість</option>
+        </select>
+      </div>
+      <button type="submit" class="btn-search">🔍 Пошук</button>
+    </div>
+  </form>  
+
+<div class="row">
+  {% for offer in offers %}
+  <div class="col-md-4 mb-4">
+    <div class="card h-100 shadow-sm">
+
+      <div class="card-header d-flex align-items-center bg-white">
+        <img src="{{ url_for('static', filename='uploads/' ~ offer.contractor.profile_image) }}"
+             class="rounded-circle mr-2" width="50" height="50" style="object-fit: cover;" alt="Фото профілю">
+        <h5 class="mb-0">
+          {{ offer.contractor.company_name }}
+          <span class="ms-2 text-warning" style="font-size: 1.1em;">
+            ★ {{ offer.contractor.rating or 0 }}
+          </span>
+        </h5>
+      </div>
+      
+
+      <!-- Слайдер (якщо хочеш) -->
+      <div id="carousel{{ offer.id }}" class="carousel slide" data-ride="carousel">
+        <div class="carousel-inner">
+          {% for i in range(1, 4) %}
+          <div class="carousel-item {% if i == 1 %}active{% endif %}">
+            <img src="{{ url_for('static', filename='examples/offer_' ~ offer.id ~ '_example_' ~ i ~ '.jpg') }}"
+                 class="d-block w-100" style="height: 180px; object-fit: cover;" alt="Приклад {{ i }}">
+          </div>
+          {% endfor %}
+        </div>
+        <a class="carousel-control-prev" href="#carousel{{ offer.id }}" data-slide="prev">
+          <span class="carousel-control-prev-icon"></span>
+        </a>
+        <a class="carousel-control-next" href="#carousel{{ offer.id }}" data-slide="next">
+          <span class="carousel-control-next-icon"></span>
+        </a>
+      </div>
+
+      <div class="card-body">
+        <h5 class="text-primary">{{ offer.material }}</h5>
+        <p><strong>Товщина шару:</strong> {{ offer.layer_height }} мм</p>
+        <p><strong>Розміри:</strong> {{ offer.min_size }} - {{ offer.max_size }}</p>
+        <h4 class="text-success font-weight-bold text-center">{{ offer.price_per_gram }} грн/г</h4>
+      </div>
+
+      <div class="card-footer bg-white">
+        <div class="row no-gutters">
+          <div class="col-6 pr-1">
+            <a href="{{ url_for('main.offer_detail', offer_id=offer.id) }}" class="btn btn-outline-primary btn-block">Детальніше</a>
+          </div>
+          <div class="col-6 pl-1">
+            <a href="{{ url_for('main.create_order', offer_id=offer.id) }}" class="btn btn-danger btn-block">Замовити</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
